@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Blog de Divulgación Científica</title>
+    <style>
+        /* --- ESTILOS SOBRIOS Y PROFESIONALES --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #0b0f19;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1050px;
+            background: #111827;
+            padding: 40px;
+            border-radius: 12px;
+            border: 1px solid #1f2937;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin: 10px auto;
+        }
+
+        .hidden { display: none !important; }
+
+        /* --- INTERFAZ DEL JUEGO TETRIS --- */
+        #tetris-stage { text-align: center; }
+        #tetris-stage h2 {
+            font-size: 1.6rem;
+            color: #38bdf8;
+            margin-bottom: 10px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        #tetris-canvas {
+            border: 2px solid #374151;
+            background-color: #030712;
+            display: block;
+            margin: 20px auto;
+            border-radius: 6px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+            max-width: 100%;
+            height: auto;
+        }
+
+        .mobile-controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            max-width: 260px;
+            margin: 20px auto 0 auto;
+        }
+
+        .touch-btn {
+            background: #1f2937;
+            border: 1px solid #374151;
+            color: #f8fafc;
+            padding: 18px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.1s;
+        }
+
+        .touch-btn:active {
+            background: #2563eb;
+            border-color: #3b82f6;
+        }
+
+        .empty-space { visibility: hidden; }
+
+        /* --- VENTANAS MODALES --- */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(3, 7, 18, 0.9);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000; padding: 20px;
+        }
+
+        .modal-content {
+            background: #1f2937;
+            border: 1px solid #374151;
+            padding: 35px; border-radius: 12px; text-align: center;
+            max-width: 440px; width: 100%;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+        }
+
+        .modal-content h3 { color: #f8fafc; font-size: 1.3rem; margin-bottom: 12px; font-weight: 600; }
+        .modal-content p { color: #94a3b8; font-size: 0.95rem; margin-bottom: 30px; line-height: 1.6; }
+        
+        .btn-group { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+        button, .media-button {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .btn-primary, .media-button {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover, .media-button:hover {
+            background-color: #1d4ed8;
+        }
+
+        .btn-secondary { 
+            background-color: #4b5563; 
+            color: #f8fafc; 
+        }
+        
+        .btn-secondary:hover {
+            background-color: #374151;
+        }
+
+        /* --- ESTRUCTURA DEL BLOG --- */
+        #blog-stage h1 {
+            text-align: center;
+            font-size: 1.8rem;
+            color: #f8fafc;
+            margin-bottom: 30px;
+            font-weight: 600;
+            border-bottom: 1px solid #1f2937;
+            padding-bottom: 20px;
+        }
+
+        .blog-layout { display: flex; gap: 40px; }
+
+        .sidebar { width: 30%; border-right: 1px solid #1f2937; padding-right: 25px; }
+        .sidebar h3 { color: #6b7280; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 15px; letter-spacing: 1.5px; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li {
+            padding: 12px 16px; cursor: pointer; border-radius: 6px; margin-bottom: 6px;
+            font-weight: 500; color: #94a3b8; font-size: 0.95rem; transition: all 0.15s ease;
+            display: flex; align-items: center;
+        }
+        .sidebar li:hover { background: #1f2937; color: #f8fafc; }
+        .sidebar li.active {
+            background-color: #1e293b;
+            color: #38bdf8; font-weight: 500; border: 1px solid #334155;
+        }
+
+        .main-content { width: 70%; min-height: 400px; }
+        .article h2 { color: #f8fafc; margin-bottom: 20px; font-size: 1.5rem; font-weight: 600; }
+        .article p { line-height: 1.7; color: #cbd5e1; margin-bottom: 18px; text-align: justify; font-size: 0.98rem; }
+        .article ul, .article ol { margin-left: 20px; margin-bottom: 18px; color: #cbd5e1; }
+        .article li { margin-bottom: 10px; line-height: 1.6; }
+        .article strong { color: #38bdf8; font-weight: 600; }
+
+        .media-box {
+            margin-top: 30px; padding: 25px;
+            background: #1f2937;
+            border-left: 4px solid #2563eb; border-radius: 0 8px 8px 0;
+        }
+        .media-box h4 { color: #f8fafc; margin-bottom: 8px; font-size: 1.05rem; font-weight: 600; }
+        .media-box p { font-size: 0.9rem; color: #94a3b8; margin-bottom: 20px; line-height: 1.5; }
+
+        @media (max-width: 768px) {
+            body { align-items: flex-start; padding: 10px; }
+            .container { padding: 25px 20px; border-radius: 8px; margin: 5px auto; }
+            #blog-stage h1 { font-size: 1.4rem; }
+            .blog-layout { flex-direction: column; gap: 25px; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid #1f2937; padding-right: 0; padding-bottom: 20px; }
+            .sidebar h3 { text-align: center; margin-bottom: 12px; }
+            .sidebar ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .sidebar li { margin-bottom: 0; padding: 12px; font-size: 0.88rem; justify-content: center; text-align: center; border-radius: 6px; }
+            .main-content { width: 100%; min-height: auto; }
+            .article h2 { font-size: 1.25rem; }
+            .btn-group button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="tetris-stage" class="container">
+        <h2>Simulador de Bloques</h2>
+        <canvas id="tetris-canvas" width="240" height="400"></canvas>
+        <div class="mobile-controls">
+            <div class="touch-btn" onclick="playerMove(-1)">Izquierda</div>
+            <div class="touch-btn" onclick="playerRotate(1)">Rotar</div>
+            <div class="touch-btn" onclick="playerMove(1)">Derecha</div>
+            <div class="touch-btn empty-space"></div>
+            <div class="touch-btn" onclick="playerDrop()">Bajar</div>
+            <div class="touch-btn empty-space"></div>
+        </div>
+    </div>
+
+    <div id="blog-stage" class="container hidden">
+        <h1>Blog de Divulgación Científica</h1>
+        <div class="blog-layout">
+            <nav class="sidebar">
+                <h3>Artículos</h3>
+                <ul>
+                    <li onclick="showArticle('tabla')" id="menu-tabla" class="active">Tabla Periódica</li>
+                    <li onclick="showArticle('antimateria')" id="menu-antimateria">Antimateria</li>
+                    <li onclick="showArticle('propiedades')" id="menu-propiedades">Properties Coligativas</li>
+                    <li onclick="showArticle('gases')" id="menu-gases">Estudio de Gases</li>
+                    <li onclick="showArticle('historia')" id="menu-historia">Historia Científica</li>
+                    <li onclick="showArticle('curiosos')" id="menu-curiosos">Datos Curiosos</li>
+                </ul>
+            </nav>
+            <main class="main-content" id="blog-content">
+                </main>
+        </div>
+    </div>
+
+    <div id="ad-level-1" class="modal hidden">
+        <div class="modal-content">
+            <h3>Notificación del Sistema</h3>
+            <p>¿Desea finalizar la simulación técnica actual y proceder al bloque de lectura académica?</p>
+            <div class="btn-group">
+                <button class="btn-primary" onclick="goToBlog()">Confirmar</button>
+                <button class="btn-secondary" onclick="rejectAd(1)">Cancelar</button>
+            </div>
+        </div>
+    </div>
+    <div id="ad-level-2" class="modal hidden">
+        <div class="modal-content">
+            <h3>Confirmación Requerida</h3>
+            <p>La denegación del acceso impedirá la revisión de los registros técnicos y las memorias de laboratorio compiladas.</p>
+            <div class="btn-group">
+                <button class="btn-primary" onclick="goToBlog()">Acceder al contenido</button>
+                <button class="btn-secondary" onclick="rejectAd(2)">Omitir</button>
+            </div>
+        </div>
+    </div>
+    <div id="ad-level-3" class="modal hidden">
+        <div class="modal-content">
+            <h3>Acceso Solicitado</h3>
+            <p>De acuerdo con el orden establecido, es necesario validar la visualización de los módulos informativos.</p>
+            <div class="btn-group">
+                <button class="btn-primary" onclick="goToBlog()">Continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const articlesData = {
+            tabla: {
+                title: "La historia de la tabla periódica",
+                content: `<p>Aunque podría explicar en este apartado la historia de la tabla periódica, resultaría muy aburrido visualmente. Por ello, hice este rap junto a un compañero de clase en el que se explica de forma clara la historia de esta tabla.</p>`,
+                extra: `<div class="media-box">
+                            <h4>Archivo de Video Adjunto</h4>
+                            <p>Visualización del contenido multimedia a través del servidor de streaming:</p>
+                            <div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:6px; margin-top:15px; border:1px solid #374151;">
+                                <iframe src="https://www.youtube.com/embed/VLtQqalG5MY " style="position:absolute; top:0; left:0; width:100%; height:100%; border:none;" allowfullscreen></iframe>
+                            </div>
+                        </div>`
+            },
+            antimateria: {
+                title: "La antimateria",
+                content: `<p>La antimateria es un tipo de materia (por mal que suene) que existe en el universo. Al igual que existen los protones, neutrones y electrones. Pues también existen los antiprotones, antineutrones y los antielectrones. Estas antipartículas son exactamente iguales que sus gemelas pero con cargas contrarias. Es decir, de la misma forma que un electrón tiene carga negativa, pues un antielectrón tiene carga positiva.</p><p>Además hay una propiedad entre ellas que ocasiona lo siguiente: si una partícula entra en contacto con una antipartícula estas se destruyen entre sí (desaparecen sin más dejando solo energía). Por otro lado, ya que son exactamente iguales pero con diferente energía, si junto un protón con un electrón formaría un átomo de hidrógeno, al juntar un antiprotón con un antielectrón formaría un antiátomo de antihidrógeno (que sería exactamente igual que el de hidrógeno).</p><p>Por ello en realidad podríamos formar toda la tabla periódica solo a base de antielementos (que serían exactamente iguales que sus contrapartes descontando que si tocan cualquier cosa con materia generarían una gran explosión).</p>`,
+                extra: ""
+            },
+            propiedades: {
+                title: "Las propiedades coligativas",
+                content: `<p>Las propiedades coligativas son los cambios físicos que ocurren en el disolvente al formarse una disolución. Son cuatro y estas serían unas definiciones resumidas sobre ellas:</p><ul><li><strong>Descenso en la presión del vapor:</strong> al formarse un bloqueo hay menos partículas de disolvente "sueltas" ocasionando que sea más difícil que pasen a estado gaseoso.</li><li><strong>Elevación del punto de ebullición:</strong> cuando añadimos un soluto no volátil a un líquido, el punto de ebullición aumenta.</li><li><strong>Descenso del punto de congelación:</strong> consiste en que la temperatura a la que un disolvente se congela disminuye cuando hay partículas de soluto disueltas en él.</li><li><strong>Presión osmótica:</strong> es la tendencia de un soluto a diluirse a una disolución separada de su disolvente por una membrana semipermeable.</li></ul><p>Para saber más sobre estas propiedades puedes entrar al pdf donde se explican más a fondo.</p>`,
+                extra: `<div class="media-box">
+                            <h4>Documento Técnico en PDF</h4>
+                            <p>Consulte la presentación académica detallada abriendo el archivo adjunto:</p>
+                            <a href="Alcarria_Martín_Cristian Propiedades coligativas.pdf" class="media-button" target="_blank">Ver Presentación Completa</a>
+                        </div>`
+            },
+            gases: {
+                title: "Gases",
+                content: `<p>Un gas es un estado de la materia en el que las fuerzas de atracción entre las moléculas casi no existen (son tan débiles que casi no pueden mantener unidas las partículas). Los gases se mezclan entre sí de manera completamente homogénea. Por otro lado, un gas se expande indefinidamente hasta llenar el recipiente que lo contiene al máximo. Los gases son muy fáciles de comprimir (aunque eso provoque cambios en su temperatura y volumen).</p><p>Para conocer más sobre sus propiedades y su comportamiento frente a ciertas situaciones, hice varias prácticas con estos gases y apunté los resultados en un excel que luego pasé a pdf. Aquí se puede observar el pdf si gusta de ello.</p>`,
+                extra: `<div class="media-box">
+                            <h4>Memoria de Prácticas de Laboratorio</h4>
+                            <p>Acceso al informe técnico de resultados analíticos:</p>
+                            <a href="Alcarria_Martín_Cristian trabajo práctica gases.pdf" class="media-button" target="_blank">Ver Informe de Prácticas</a>
+                        </div>`
+            },
+            historia: {
+                title: "Historia científica",
+                content: `<p>A finales del siglo XIX, Marie Curie y Pierre Curie, tras mucho trabajo hirviendo toneladas de roca, lograron una hazaña que se quedaría grabada en la historia por mucho tiempo. Aislar un nuevo elemento: <strong>El Radio</strong>. Viendo lo fascinante que eran esos tubos de ensayo brillando con una hermosa luz, empezaron a vender todo tipo de productos que contenían este misterioso elemento. Se vendía agua con radio como elixir de la juventud, pasta de dientes, pintura para relojes y muchas cosas más. Las entonces apodadas "Chicas del radio" incluso chupaban pinceles que contenía este elemento para afilarlos. Pero, años después, sus huesos se degradaron muy rápidamente y sus mandíbulas empezaron a deshacerse. Al final de todo, ese elemento que parecía casi divino resultó que era extremadamente radiactivo y destruía las células de los humanos.</p>`,
+                extra: ""
+            },
+            curiosos: {
+                title: "Datos curiosos",
+                content: `<p>En este apartado nombraré algunos datos que me resultan curiosos sobre la física y la química.</p><ol><li><strong>El tiempo pasa más lento en una parte baja que en las cimas:</strong> Según la teoría de la relatividad general de Einstein, cuanto más cerca está un ser humano de una fuente de gravedad, el tiempo transcurre más lento. Aunque esta diferencia sea de apenas unas fracciones de nanosegundo, es increíble saber que esto realmente ocurre.</li><li><strong>El agua puede hervir y congelarse al mismo tiempo:</strong> Por muy extraño que esto pueda sonar, con una combinación muy específica de temperatura y presión en los que los tres estados de la materia existen sobre un equilibrio perfecto. Al poner agua en esas condiciones se puede observar como hierve este agua al mismo tiempo que se forman los míticos cristales de hielo en su superficie.</li><li><strong>Existe un metal que se derrite muy fácil y que además rompe el vidrio:</strong> Este extraordinario metal es el galio, un metal cuyo punto de fusión es de 30° más o menos. Ocasionando que este se derrita en tu mano si lo coges, pero además, si lo colocas sobre una lata de aluminio ocurre lo que se denomina "fragilización por galio" haciendo que este metal se infiltre en los átomos de la lata y la vuelva extremadamente sensible. A tal punto de que la podrías romper simplemente con tus dedos como si fuera papel.</li></ol>`,
+                extra: ""
+            }
+        };
+
+        function showArticle(key) {
+            const article = articlesData[key];
+            const contentArea = document.getElementById('blog-content');
+            contentArea.innerHTML = `<article class="article"><h2>${article.title}</h2>${article.content}${article.extra}</article>`;
+            document.querySelectorAll('.sidebar li').forEach(li => li.classList.remove('active'));
+            document.getElementById(`menu-${key}`).classList.add('active');
+            if(window.innerWidth <= 768) { contentArea.scrollIntoView({ behavior: 'smooth' }); }
+        }
+
+        /* --- MOTOR TETRIS --- */
+        const canvas = document.getElementById('tetris-canvas');
+        const context = canvas.getContext('2d');
+        context.scale(20, 20);
+        const arena = createMatrix(12, 20);
+        const player = { pos: {x: 0, y: 0}, matrix: null };
+        const colors = [null, '#2563eb', '#0d9488', '#d97706', '#ca8a04', '#16a34a', '#dc2626', '#7c3aed'];
+        let pieceCount = 0, gameOver = false, lastTime = 0, dropCounter = 0, dropInterval = 600;
+        const pieces = 'ILJOTSZ';
+
+        function createMatrix(w, h) { const matrix = []; while (h--) matrix.push(new Array(w).fill(0)); return matrix; }
+        function createPiece(type) {
+            if (type === 'T') return [[0, 0, 0], [1, 1, 1], [0, 1, 0]];
+            if (type === 'O') return [[2, 2], [2, 2]];
+            if (type === 'L') return [[0, 3, 0], [0, 3, 0], [0, 3, 3]];
+            if (type === 'J') return [[0, 4, 0], [0, 4, 0], [4, 4, 0]];
+            if (type === 'I') return [[0, 5, 0, 0], [0, 5, 0, 0], [0, 5, 0, 0], [0, 5, 0, 0]];
+            if (type === 'S') return [[0, 6, 6], [6, 6, 0], [0, 0, 0]];
+            if (type === 'Z') return [[7, 7, 0], [0, 7, 7], [0, 0, 0]];
+        }
+        function draw() { context.fillStyle = '#030712'; context.fillRect(0, 0, canvas.width, canvas.height); drawMatrix(arena, {x: 0, y: 0}); drawMatrix(player.matrix, player.pos); }
+        function drawMatrix(matrix, offset) { matrix.forEach((row, y) => { row.forEach((value, x) => { if (value !== 0) { context.fillStyle = colors[value]; context.fillRect(x + offset.x, y + offset.y, 1, 1); } }); }); }
+        function merge(arena, player) { player.matrix.forEach((row, y) => { row.forEach((value, x) => { if (value !== 0) arena[y + player.pos.y][x + player.pos.x] = value; }); }); }
+        function collide(arena, player) { const [m, o] = [player.matrix, player.pos]; for (let y = 0; y < m.length; ++y) { for (let x = 0; x < m[y].length; ++x) { if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) return true; } } return false; }
+        function playerDrop() { if (gameOver) return; player.pos.y++; if (collide(arena, player)) { player.pos.y--; merge(arena, player); playerReset(); } dropCounter = 0; }
+        function playerMove(dir) { if (gameOver) return; player.pos.x += dir; if (collide(arena, player)) player.pos.x -= dir; }
+        function playerReset() { pieceCount++; if (pieceCount >= 3) { gameOver = true; document.getElementById('ad-level-1').classList.remove('hidden'); return; } player.matrix = createPiece(pieces[pieces.length * Math.random() | 0]); player.pos.y = 0; player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0); if (collide(arena, player)) arena.forEach(row => row.fill(0)); }
+        function playerRotate(dir) { if (gameOver) return; const pos = player.pos.x; let offset = 1; rotate(player.matrix, dir); while (collide(arena, player)) { player.pos.x += offset; offset = -(offset + (offset > 0 ? 1 : -1)); if (offset > player.matrix[0].length) { rotate(player.matrix, -dir); player.pos.x = pos; return; } } }
+        function rotate(matrix, dir) { for (let y = 0; y < matrix.length; ++y) { for (let x = 0; x < y; ++x) { [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]]; } } if (dir > 0) matrix.forEach(row => row.reverse()); else matrix.reverse(); }
+        function update(time = 0) { if (gameOver) return; const deltaTime = time - lastTime; lastTime = time; dropCounter += deltaTime; if (dropCounter > dropInterval) playerDrop(); draw(); requestAnimationFrame(update); }
+
+        document.addEventListener('keydown', event => {
+            if (event.keyCode === 37) playerMove(-1);
+            else if (event.keyCode === 39) playerMove(1);
+            else if (event.keyCode === 40) playerDrop();
+            else if (event.keyCode === 38) playerRotate(1);
+        });
+
+        playerReset(); update();
+        function rejectAd(currentLevel) { document.getElementById(`ad-level-${currentLevel}`).classList.add('hidden'); document.getElementById(`ad-level-${currentLevel + 1}`).classList.remove('hidden'); }
+        function goToBlog() { document.getElementById('ad-level-1').classList.add('hidden'); document.getElementById('ad-level-2').classList.add('hidden'); document.getElementById('ad-level-3').classList.add('hidden'); document.getElementById('tetris-stage').classList.add('hidden'); document.getElementById('blog-stage').classList.remove('hidden'); showArticle('tabla'); }
+    </script>
+</body>
+</html>
